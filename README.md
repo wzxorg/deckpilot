@@ -138,6 +138,13 @@ cp .env.example .env
   # 第二台容器换项目名：-p wzxorg-2 ...
   ```
 
+  多个实例用不同的 `-p` 项目名（数据卷、容器名自动按项目隔离）；若要给不同使用者各自独立的工作目录，用 shell 环境变量覆盖 `WORKSPACE_DIR`（shell 环境变量优先于 `.env`）：
+
+  ```bash
+  WORKSPACE_DIR=./workspace-alice docker compose -p wzxorg-alice -f docker-compose.yml -f docker-compose.lan.yml up -d
+  WORKSPACE_DIR=./workspace-bob   docker compose -p wzxorg-bob   -f docker-compose.yml -f docker-compose.lan.yml up -d
+  ```
+
   上游网络中的设备要能直接访问容器 IP，二选一：
   1. 把容器所在的 Docker 网桥接进上游网络（如把 `wzxorg-lan` 接到了上游网桥 / 使用上游同网段的自定义网络）；
   2. 或启用宿主机路由转发：在宿主机上开启 `net.ipv4.ip_forward=1`，并在上游网关/宿主机上加路由规则，把 Docker 网段（如 `172.x.0.0/16`）指向该宿主机。
