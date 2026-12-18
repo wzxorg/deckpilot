@@ -1,0 +1,36 @@
+# deckpilot 基础编排：不发布任何端口（只 expose）。
+#   单机单人使用： 叠加 docker-compose.ports.yml（把 8787 / 8880 / 22 / 445 发布到宿主机）
+#   多容器批量部署：叠加 docker-compose.lan.yml（接入外部网络，不走端口映射）
+# 注意：本文件不设置 container_name，多容器时用不同项目名隔离（docker compose -p wzxorg-<名称> ...）
+services:
+  deckpilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        CLAUDE_WEBUI_REPO: ${CLAUDE_WEBUI_REPO:-https://github.com/wzxorg/claude-webui.git}
+        CLAUDE_WEBUI_REF: ${CLAUDE_WEBUI_REF:-main}
+        DECKIDE_REPO: ${DECKIDE_REPO:-https://github.com/wzxorg/deckide-zh.git}
+        DECKIDE_REF: ${DECKIDE_REF:-main}
+        NODE_DIST_URL: ${NODE_DIST_URL:-https://nodejs.org/dist}
+        NODE_VERSION: ${NODE_VERSION:-22.24.0}
+        APT_MIRROR: ${APT_MIRROR:-}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    image: wzxorg/deckpilot:latest
+    env_file:
+      - .env
+    restart: unless-stopped
+    expose:
+      - "22"    # OpenSSH Server
+      - "445"   # Samba Server
+      - "8787"  # deckide-zh
+      - "8880"  # claude-webui（端口写死在 deckide-zh 的内嵌 UI 地址里）
+    volumes:
+      - claude-webui-data:/home/dev/.claude_web_server
+      - deckide-data:/home/dev/.deckide
+      - ${WORKSPACE_DIR:-./workspace}:/workspace
+
+volumes:
+  claude-webui-data:
+  deckide-data:

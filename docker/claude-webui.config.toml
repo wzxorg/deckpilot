@@ -1,0 +1,31 @@
+# ============================================================
+# claude-webui 配置（Docker 版）
+#
+# 在哪改：    deckpilot/docker/claude-webui.config.toml（就是本文件）
+# 什么时候改：第一次 `docker compose build` / `up -d --build` 之前改好。
+#             本文件在构建时被 COPY 进镜像（/etc/wzxorg/claude-webui.config.toml），
+#             之后每次修改都必须重新 `docker compose build` 再 `up -d` 才生效（只 restart 不生效）。
+#             临时改动也可以直接进容器改：`docker compose exec deckpilot nano /etc/wzxorg/claude-webui.config.toml`
+#             再 `docker compose ... restart`（容器重建后会丢失，长期生效仍要改本文件并重新 build）。
+#
+# 说明：容器入口固定以 `--host 0.0.0.0 --port 8880` 启动 claude-web-server
+# （8880 写死在 deckide-zh 的内嵌 UI 地址里，不能改端口），下面的 host/port 仅作声明。
+# ============================================================
+
+[server]
+host = "0.0.0.0"
+port = 8880
+# 访问令牌：必须修改！改成自己的固定令牌（字母/数字/._~-），
+# 或改成 "auto"（每次启动随机生成，在 docker compose logs 里查看带 token 的地址）
+token = "change-me-token"
+
+# 注入给 claude 子进程（模型 API 端点 / 密钥 / 模型名映射）；日志中脱敏
+[claude.env]
+ANTHROPIC_BASE_URL = "https://api.deepseek.com/anthropic"
+# 必须修改：你的模型 API Key（如 DeepSeek 的 sk-...）
+ANTHROPIC_AUTH_TOKEN = "change-me-api-key"
+ANTHROPIC_MODEL = "deepseek-flash[1m]"
+ANTHROPIC_DEFAULT_OPUS_MODEL = "deepseek-v4-pro[1m]"
+ANTHROPIC_DEFAULT_SONNET_MODEL = "deepseek-flash[1m]"
+ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-flash[1m]"
+CLAUDE_CODE_EFFORT_LEVEL = "max"

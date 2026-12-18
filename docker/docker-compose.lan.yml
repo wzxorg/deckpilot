@@ -1,0 +1,17 @@
+# 多容器 / 局域网模式：不发布端口，把容器接入一个外部 Docker 网络（默认名 wzxorg-lan）。
+# 用法：
+#   1) 建网络（或直接填你已有的上游网桥名到 .env 的 LAN_NETWORK）：
+#        docker network create wzxorg-lan
+#   2) 启动（每个容器用不同的 -p 项目名）：
+#        docker compose -p wzxorg-1 -f docker-compose.yml -f docker-compose.lan.yml up -d --build
+#   3) 上游网络中的设备要能直接访问容器 IP：
+#        由上游网关 / 宿主机做路由转发，把该 Docker 网段路由到本机（或把网桥直接接进上游网络）。
+services:
+  deckpilot:
+    networks:
+      - lan
+
+networks:
+  lan:
+    external: true
+    name: ${LAN_NETWORK:-wzxorg-lan}

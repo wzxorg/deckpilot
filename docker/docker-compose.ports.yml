@@ -1,0 +1,12 @@
+# 单机单人模式（一台设备一个容器）：把端口发布到宿主机。
+# 用法：docker compose -f docker-compose.yml -f docker-compose.ports.yml up -d --build
+#
+# 8787 / 8880 固定映射、不可改：8880 写死在 deckide-zh 的内嵌 UI 地址里（http://<host>:8880）；
+# 22 / 445 可用 .env 里的 SSH_HOST_PORT / SAMBA_HOST_PORT 调整宿主机侧端口。
+services:
+  deckpilot:
+    ports:
+      - "8787:8787"                              # deckide-zh
+      - "8880:8880"                              # claude-webui
+      - "${SSH_HOST_PORT:-22}:22"                # OpenSSH Server
+      - "${SAMBA_HOST_PORT:-445}:445"            # Samba Server
