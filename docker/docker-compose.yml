@@ -30,6 +30,8 @@ services:
       - claude-webui-data:/home/dev/.claude_web_server
       - deckide-data:/home/dev/.deckide
       - ${WORKSPACE_DIR:-./workspace}:/workspace
+      # 可选的公共 Skills 目录（所有会话共享的用户级技能）：<技能名>/SKILL.md
+      - ${SKILLS_DIR:-./skills}:/home/dev/.claude_web_server/claude_home/skills
 
 volumes:
   claude-webui-data:

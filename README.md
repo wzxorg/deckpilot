@@ -244,6 +244,7 @@ cd deckpilot
 - 配置写在 **`~/.claude_web_server/config.toml`**（claude-webui 的默认数据目录，`sessions.db`、`claude_home/` 会话历史也在这里），权限 600
 - 已存在配置时：先备份 `config.toml.bak-<时间戳>` 再按需覆盖；重跑脚本**默认保留**现有配置与 token；传了 `--api-*` / `--token` / `--model*` 等参数或交互选择覆盖时才重写（未给的字段沿用旧值）
 - 重复运行 `install.sh` = 更新源码（`git pull --ff-only`，失败只告警）并重新构建，若服务在运行会自动重启加载新构建
+- **Skills（技能）**：用户级放 `~/.claude_web_server/claude_home/skills/<技能名>/SKILL.md`（所有会话共享），项目级放工作区 `.claude/skills/`；详见[「给 Claude 注入 Skills」](#给-claude-注入-skills技能)
 
 ### 服务管理：`linux/deckpilot.sh`
 
@@ -300,8 +301,35 @@ cd deckpilot
 - 检测到 claude CLI（`claude.exe` 或 npm 的 `claude.cmd`）时，会自动在 `config.toml` 写入 `[claude] bin = "<完整路径>"`（Windows 上 Python 子进程不能直接执行无扩展名的 `claude`）
 - **Windows 防火墙默认拦截入站**：交互安装时会询问是否放行 TCP 8787、8880（`[y/N]`，默认否）；非交互用 `-AllowFirewall`，或手动放行（见常见问题）
 - 若被 PowerShell 执行策略拦截，可用 `powershell -ExecutionPolicy Bypass -File .\windows\install.ps1`
+- **Skills（技能）**：用户级放 `%USERPROFILE%\.claude_web_server\claude_home\skills\<技能名>\SKILL.md`（所有会话共享），项目级放工作区 `.claude\skills\`；详见[「给 Claude 注入 Skills」](#给-claude-注入-skills技能)
 
 ---
+
+## 给 Claude 注入 Skills（技能）
+
+Claude Code 的 Skills 是 `<技能名>/SKILL.md` 形式的目录。claude-webui 启动 `claude` 时使用**隔离的 CLI 配置目录**（`CLAUDE_CONFIG_DIR=<数据目录>/claude_home`），所以技能有两种放法：
+
+| 放法 | 位置 | 适用 |
+|---|---|---|
+| **项目级**（推荐，随项目走） | 会话工作目录下的 `.claude/skills/<技能名>/SKILL.md` | 所有部署方式通用：Docker 放宿主机 `docker/workspace/.claude/skills/`；一键脚本放 deckide 里打开的工作区目录 |
+| **用户级**（该部署所有会话共享） | `<数据目录>/claude_home/skills/<技能名>/SKILL.md` | Docker：宿主机 `docker/skills/`（可用 `.env` 的 `SKILLS_DIR` 改路径）→ 容器内 `/home/dev/.claude_web_server/claude_home/skills/`；Linux 脚本：`~/.claude_web_server/claude_home/skills/`；Windows 脚本：`%USERPROFILE%\.claude_web_server\claude_home\skills\` |
+
+示例（Docker 用户级）：
+
+```bash
+mkdir -p docker/skills/my-skill
+cat > docker/skills/my-skill/SKILL.md <<'EOF'
+---
+name: my-skill
+description: 这个技能做什么、什么时候用
+---
+# 技能说明正文
+EOF
+# 容器内即可见：/home/dev/.claude_web_server/claude_home/skills/my-skill/SKILL.md（新开会话生效）
+```
+
+- 注意：`~/.claude/skills/` 对 claude-webui 的会话**不生效**（它的 CLI 配置目录被隔离到 `claude_home`）；想把个人 `~/.claude/skills` 里已有的技能带过来，复制或软链到上表的用户级目录即可
+- Docker 启动时 entrypoint 会把数据目录属主调整为容器内 `dev` 用户（uid 1000），宿主机技能目录的属主也会随之变化
 
 ## 安全说明与适用范围
 

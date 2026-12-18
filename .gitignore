@@ -3,4 +3,5 @@
 logs/
 pids/
 workspace/
+skills/
 *.log
